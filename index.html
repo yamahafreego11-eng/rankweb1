@@ -1,0 +1,1281 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Sistem Pendataan Kuota & Multi-Toko</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: rgba(37, 99, 235, 0.1);
+      --danger: #dc2626;
+      --danger-soft: rgba(220, 38, 38, 0.1);
+      --success: #16a34a;
+      --success-soft: rgba(22, 163, 74, 0.12);
+      --warning: #d97706;
+      --warning-soft: rgba(217, 119, 6, 0.14);
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --radius: 14px;
+      --radius-sm: 10px;
+      --shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.06), 0 4px 10px -2px rgba(15, 23, 42, 0.04);
+    }
+    * { box-sizing: border-box; font-family: "Inter", system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); min-height: 100vh; -webkit-font-smoothing: antialiased; }
+    .hidden { display: none !important; }
+
+    /* Login Screen */
+    .login-wrap {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at top left, #1e3a8a 0%, #0f172a 55%, #020617 100%);
+    }
+    .login-box {
+      width: 100%;
+      max-width: 420px;
+      background: rgba(255, 255, 255, 0.98);
+      border-radius: 20px;
+      padding: 28px 24px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.4);
+    }
+    .brand-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+
+    /* Topbar */
+    header.topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(15, 23, 42, 0.94);
+      backdrop-filter: blur(12px);
+      color: #fff;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .topbar-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-width: 0; }
+    .topbar-title { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
+    .topbar-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: #dbeafe;
+      color: #1e40af;
+      white-space: nowrap;
+    }
+    .badge-super { background: #fef3c7; color: #92400e; }
+    .badge-kasir { background: #dcfce7; color: #166534; }
+
+    /* Layout */
+    .container { max-width: 1200px; margin: 0 auto; padding: 18px 16px 88px; }
+    .card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px;
+      margin-bottom: 16px;
+      border: 1px solid var(--border);
+    }
+    h1, h2, h3, h4 { margin: 0 0 12px 0; letter-spacing: -0.015em; }
+    h3 { font-size: 17px; }
+
+    /* Navigation Tabs (scrollable on mobile, pill bar on desktop) */
+    .tabs {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 16px;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+    }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tab-btn {
+      background: var(--surface);
+      color: #475569;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 9px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { border-color: #cbd5e1; color: var(--text); }
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+      box-shadow: 0 6px 16px -4px rgba(37, 99, 235, 0.45);
+    }
+
+    /* Form Controls */
+    label { display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 6px; color: #334155; }
+    input, select, textarea {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      outline: none;
+      background: #fff;
+      color: var(--text);
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-soft);
+    }
+
+    button {
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 10px 15px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 40px;
+    }
+    button:active { transform: scale(0.98); }
+    .btn-primary { background: linear-gradient(135deg, #2563eb, #1d4ed8); color: #fff; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25); }
+    .btn-primary:hover { filter: brightness(1.05); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-secondary { background: #e2e8f0; color: #0f172a; }
+    .btn-secondary:hover { background: #cbd5e1; }
+    .btn-sm { padding: 6px 11px; font-size: 12px; min-height: 32px; border-radius: 8px; }
+
+    /* Grids & Flex */
+    .grid { display: grid; gap: 14px; }
+    .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .flex { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .between { justify-content: space-between; }
+
+    /* Stats */
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+    }
+    .stat-card::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, #2563eb, #06b6d4);
+    }
+    .stat-num { font-size: 26px; font-weight: 800; color: var(--text); line-height: 1.1; }
+    .stat-lbl { font-size: 12px; color: var(--muted); margin-top: 6px; font-weight: 500; }
+
+    /* Alerts & Text */
+    .alert { padding: 12px 14px; border-radius: var(--radius-sm); font-size: 13.5px; margin-bottom: 14px; font-weight: 500; }
+    .alert-err { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+    .alert-ok { background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; }
+    .alert-warn { background: #fffbeb; color: #92400e; border: 1px solid #fde68a; }
+    .muted { color: var(--muted); font-size: 12.5px; }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      -webkit-overflow-scrolling: touch;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; background: #fff; }
+    th, td { padding: 11px 12px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
+    th { background: var(--surface-2); font-weight: 700; color: #334155; white-space: nowrap; }
+    tbody tr:hover { background: #f8fafc; }
+    tbody tr:last-child td { border-bottom: none; }
+
+    /* Autocomplete */
+    .autocomplete-wrap { position: relative; }
+    .autocomplete-list {
+      position: absolute; top: 100%; left: 0; right: 0; z-index: 25;
+      background: #fff; border: 1px solid #cbd5e1; border-top: none;
+      border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+      max-height: 200px; overflow-y: auto; box-shadow: var(--shadow);
+    }
+    .autocomplete-item { padding: 10px 12px; cursor: pointer; font-size: 13px; border-bottom: 1px solid #f1f5f9; }
+    .autocomplete-item:hover { background: #eff6ff; }
+
+    .code-box {
+      background: #0f172a; color: #e2e8f0; padding: 14px; border-radius: var(--radius-sm);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px;
+      overflow-x: auto; white-space: pre; max-height: 340px;
+    }
+
+    /* Mobile Responsive Tuning */
+    @media (max-width: 768px) {
+      .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+      .card { padding: 16px; border-radius: 12px; }
+      .topbar-title { font-size: 14px; }
+      #syncStatus { display: none; }
+      .container { padding: 14px 12px 96px; }
+      .stat-num { font-size: 22px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ==================== LOGIN VIEW ==================== -->
+<div id="loginView" class="login-wrap">
+  <div class="card login-box">
+    <div class="brand-pill">KDMP Multi-Toko</div>
+    <h2>Sistem Pendataan Kuota</h2>
+    <p class="muted" style="margin-bottom:18px;">Masuk dengan akun toko atau super admin untuk mengelola kuota & laporan.</p>
+    <div id="loginAlert" class="alert alert-err hidden"></div>
+    <form id="loginForm">
+      <div style="margin-bottom:12px;">
+        <label for="loginUser">Username</label>
+        <input type="text" id="loginUser" required autocomplete="username" placeholder="Masukkan username" />
+      </div>
+      <div style="margin-bottom:18px;">
+        <label for="loginPass">Password</label>
+        <input type="password" id="loginPass" required autocomplete="current-password" placeholder="Masukkan password" />
+      </div>
+      <button type="submit" class="btn-primary" style="width:100%;">Masuk ke Sistem</button>
+    </form>
+  </div>
+</div>
+
+<!-- ==================== APP VIEW ==================== -->
+<div id="appView" class="hidden">
+  <header class="topbar">
+    <div class="topbar-left">
+      <span class="topbar-title">Sistem Kuota</span>
+      <span id="hdrStore" class="badge"></span>
+      <span id="hdrRole" class="badge"></span>
+    </div>
+    <div class="topbar-right">
+      <span id="syncStatus" class="muted" style="color:#cbd5e1;">Lokal</span>
+      <button class="btn-secondary btn-sm" onclick="pullFromSheet()">Tarik</button>
+      <button class="btn-secondary btn-sm" onclick="syncNow()">Sinkron</button>
+      <button class="btn-danger btn-sm" onclick="logout()">Keluar</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <div id="globalAlert" class="alert hidden"></div>
+
+    <div class="tabs" id="navTabs" role="tablist">
+      <button class="tab-btn active" data-tab="dashboard" onclick="switchTab('dashboard')">Ringkasan</button>
+      <button class="tab-btn" data-tab="transaksi" onclick="switchTab('transaksi')">Input Transaksi</button>
+      <button class="tab-btn" data-tab="antrean" onclick="switchTab('antrean')">Antrean Rollover</button>
+      <button class="tab-btn" data-tab="pelanggan" onclick="switchTab('pelanggan')">Data Pelanggan</button>
+      <button class="tab-btn" data-tab="produk" onclick="switchTab('produk')">Produk & Batas Kuota</button>
+      <button class="tab-btn" data-tab="laporan" onclick="switchTab('laporan')">Laporan</button>
+      <button class="tab-btn hidden" id="tabBtnUsers" data-tab="users" onclick="switchTab('users')">Kelola Toko & User</button>
+      <button class="tab-btn hidden" id="tabBtnSheet" data-tab="spreadsheet" onclick="switchTab('spreadsheet')">Pengaturan Spreadsheet</button>
+    </div>
+
+    <!-- DASHBOARD -->
+    <section id="tab-dashboard" class="tab-panel">
+      <div class="grid grid-4" style="margin-bottom:16px;">
+        <div class="stat-card">
+          <div class="stat-num" id="stTrxToday">0</div>
+          <div class="stat-lbl">Transaksi Hari Ini</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num" id="stRollover">0</div>
+          <div class="stat-lbl">Antrean Rollover</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num" id="stPelanggan">0</div>
+          <div class="stat-lbl">Total Pelanggan</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num" id="stProduk">0</div>
+          <div class="stat-lbl">Total Produk</div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Transaksi Terbaru</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Waktu</th><th>Toko</th><th>Nama</th><th>NIK / KK</th><th>Barang</th><th>Qty</th><th>Catatan</th>
+              </tr>
+            </thead>
+            <tbody id="dashRecentBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TRANSAKSI -->
+    <section id="tab-transaksi" class="tab-panel hidden">
+      <div class="card">
+        <h3>Input Transaksi Baru</h3>
+        <form id="trxForm" class="grid grid-2">
+          <div class="autocomplete-wrap">
+            <label for="trxNama">Nama Lengkap (ketik untuk cari otomatis)</label>
+            <input type="text" id="trxNama" required placeholder="Ketik nama pelanggan..." autocomplete="off" />
+            <div id="namaSuggestions" class="autocomplete-list hidden"></div>
+          </div>
+          <div>
+            <label for="trxNik">NIK (16 digit)</label>
+            <input type="text" id="trxNik" required maxlength="16" pattern="\d{16}" placeholder="16 digit NIK" />
+          </div>
+          <div>
+            <label for="trxKk">No. KK (16 digit)</label>
+            <input type="text" id="trxKk" required maxlength="16" pattern="\d{16}" placeholder="16 digit No. KK" />
+          </div>
+          <div>
+            <label for="trxProduk">Barang / Produk</label>
+            <select id="trxProduk" required></select>
+          </div>
+          <div>
+            <label for="trxQty">Jumlah (Qty)</label>
+            <input type="number" id="trxQty" min="1" value="1" required />
+          </div>
+          <div>
+            <label for="trxCatatan">Catatan (opsional)</label>
+            <input type="text" id="trxCatatan" placeholder="Contoh: titip / pengambilan pagi" />
+          </div>
+          <div style="grid-column: 1 / -1;" class="flex">
+            <button type="submit" class="btn-primary">Simpan Transaksi</button>
+            <span id="trxPolicyHint" class="muted"></span>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- ANTREAN ROLLOVER -->
+    <section id="tab-antrean" class="tab-panel hidden">
+      <div class="card">
+        <h3>Antrean Rollover (Kelebihan Kuota)</h3>
+        <p class="muted" style="margin-bottom:12px;">Item yang melebihi batas kuota dan disetel rollover otomatis masuk ke sini untuk dikonfirmasi.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Tanggal Masuk</th><th>Toko</th><th>Nama</th><th>NIK</th><th>Barang</th><th>Qty</th><th>Status</th><th>Aksi</th></tr>
+            </thead>
+            <tbody id="rolloverBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- PELANGGAN -->
+    <section id="tab-pelanggan" class="tab-panel hidden">
+      <div class="card">
+        <h3>Tambah / Perbarui Data Pelanggan</h3>
+        <form id="custForm" class="grid grid-3">
+          <div>
+            <label for="custNama">Nama Lengkap</label>
+            <input type="text" id="custNama" required />
+          </div>
+          <div>
+            <label for="custNik">NIK (16 digit)</label>
+            <input type="text" id="custNik" required maxlength="16" pattern="\d{16}" />
+          </div>
+          <div>
+            <label for="custKk">No. KK (16 digit)</label>
+            <input type="text" id="custKk" required maxlength="16" pattern="\d{16}" />
+          </div>
+          <div style="grid-column: 1 / -1;">
+            <button type="submit" class="btn-primary">Simpan Pelanggan</button>
+          </div>
+        </form>
+      </div>
+      <div class="card">
+        <h3>Daftar Pelanggan</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Toko</th><th>Nama</th><th>NIK</th><th>No. KK</th><th>Aksi</th></tr></thead>
+            <tbody id="custBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- PRODUK & BATAS KUOTA -->
+    <section id="tab-produk" class="tab-panel hidden">
+      <div class="card">
+        <h3>Tambah / Ubah Produk & Batas Kuota</h3>
+        <form id="prodForm" class="grid grid-3">
+          <div>
+            <label for="prodNama">Nama Produk</label>
+            <input type="text" id="prodNama" required placeholder="Contoh: Beras 5kg" />
+          </div>
+          <div>
+            <label for="prodStok">Stok Saat Ini</label>
+            <input type="number" id="prodStok" min="0" value="0" required />
+          </div>
+          <div>
+            <label for="prodLimit">Batas Maksimal</label>
+            <input type="number" id="prodLimit" min="1" value="1" required />
+          </div>
+          <div>
+            <label for="prodPeriod">Periode Batas</label>
+            <select id="prodPeriod">
+              <option value="harian">Per Hari</option>
+              <option value="mingguan">Per Minggu (Senin–Minggu)</option>
+            </select>
+          </div>
+          <div>
+            <label for="prodBasis">Acuan Pembatasan</label>
+            <select id="prodBasis">
+              <option value="NIK">Per NIK (KTP)</option>
+              <option value="KK">Per No. KK</option>
+              <option value="NIK+KK">Per NIK + KK</option>
+            </select>
+          </div>
+          <div>
+            <label for="prodOverAction">Jika Melebihi Batas</label>
+            <select id="prodOverAction">
+              <option value="rollover">Masuk Antrean Rollover</option>
+              <option value="tolak">Tolak Transaksi</option>
+            </select>
+          </div>
+          <div style="grid-column: 1 / -1;" class="flex">
+            <input type="hidden" id="prodEditId" value="" />
+            <button type="submit" class="btn-primary" id="prodSubmitBtn">Simpan Produk</button>
+            <button type="button" class="btn-secondary hidden" id="prodCancelBtn" onclick="cancelEditProduct()">Batal Edit</button>
+          </div>
+        </form>
+      </div>
+      <div class="card">
+        <h3>Daftar Produk</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Toko</th><th>Produk</th><th>Stok</th><th>Batas Kuota</th><th>Periode</th><th>Acuan</th><th>Jika Melebihi</th><th>Aksi</th></tr></thead>
+            <tbody id="prodBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- LAPORAN -->
+    <section id="tab-laporan" class="tab-panel hidden">
+      <div class="card">
+        <div class="flex between" style="margin-bottom:12px;">
+          <h3>Laporan Transaksi Rapi</h3>
+          <div class="flex">
+            <input type="date" id="repDate" style="width:auto;" onchange="renderLaporan()" />
+            <button class="btn-success btn-sm" onclick="exportCSV()">Ekspor CSV (Excel)</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Tanggal</th><th>Jam</th><th>Toko</th><th>Kasir</th><th>Nama</th><th>NIK</th><th>No. KK</th><th>Barang</th><th>Qty</th><th>Catatan</th></tr>
+            </thead>
+            <tbody id="repBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- SUPER ADMIN: USERS & STORES -->
+    <section id="tab-users" class="tab-panel hidden">
+      <div class="card">
+        <h3>Tambah / Edit Toko & User</h3>
+        <form id="userForm" class="grid grid-4">
+          <div>
+            <label for="uUsername">Username</label>
+            <input type="text" id="uUsername" required />
+          </div>
+          <div>
+            <label for="uPassword">Password</label>
+            <input type="password" id="uPassword" required placeholder="Password baru" />
+          </div>
+          <div>
+            <label for="uStore">Nama Toko</label>
+            <input type="text" id="uStore" required placeholder="Contoh: Toko Cabang A" />
+          </div>
+          <div>
+            <label for="uRole">Peran</label>
+            <select id="uRole">
+              <option value="kasir">Kasir / Admin Toko</option>
+              <option value="superadmin">Super Admin</option>
+            </select>
+          </div>
+          <div style="grid-column: 1 / -1;">
+            <button type="submit" class="btn-primary">Simpan User</button>
+          </div>
+        </form>
+      </div>
+      <div class="card">
+        <h3>Daftar User & Isolasi Toko</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Username</th><th>Nama Toko</th><th>Peran</th><th>Aksi</th></tr></thead>
+            <tbody id="userBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- SUPER ADMIN: SPREADSHEET SETTINGS -->
+    <section id="tab-spreadsheet" class="tab-panel hidden">
+      <div class="card">
+        <h3>Koneksi Database Google Spreadsheet</h3>
+        <p class="muted" style="margin-bottom:12px;">Hanya Super Admin yang dapat melihat dan mengubah tautan Web App Google Apps Script.</p>
+        <div class="grid grid-2" style="margin-bottom:12px;">
+          <div>
+            <label for="sheetUrl">URL Web App Google Apps Script</label>
+            <input type="url" id="sheetUrl" placeholder="https://script.google.com/macros/s/.../exec" />
+          </div>
+          <div style="display:flex;align-items:flex-end;gap:8px;">
+            <button class="btn-primary" onclick="saveSheetUrl()">Simpan URL</button>
+            <button class="btn-secondary" onclick="testSync()">Tes Koneksi</button>
+            <button class="btn-success" onclick="pullFromSheet()">Tarik Data Sheet</button>
+          </div>
+        </div>
+        <h4>Kode Google Apps Script (Salin ke script.google.com)</h4>
+        <div class="code-box" id="gasCodeBox">function doGet(e) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  return ContentService
+    .createTextOutput(JSON.stringify({ status: 'ok', payload: readAll_(ss) }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    var data = JSON.parse((e &amp;&amp; e.postData &amp;&amp; e.postData.contents) ? e.postData.contents : '{}');
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var action = data.action || 'sync';
+
+    if (action === 'pull') {
+      return ContentService
+        .createTextOutput(JSON.stringify({ status: 'ok', payload: readAll_(ss) }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+
+    if (action === 'sync') {
+      var payload = data.payload || {};
+
+      writeSheet_(
+        ss,
+        'Transaksi',
+        ['ID','Tanggal','Jam','Toko','Kasir','Nama','NIK','KK','Produk','Qty','Catatan'],
+        (payload.transactions || []).map(function(t) {
+          return [
+            t.id || '',
+            t.date || '',
+            t.time || '',
+            t.store || '',
+            t.cashier || '',
+            t.nama || '',
+            "'" + (t.nik || ''),
+            "'" + (t.kk || ''),
+            t.produk || '',
+            Number(t.qty || 0),
+            t.catatan || ''
+          ];
+        })
+      );
+
+      writeSheet_(
+        ss,
+        'Pelanggan',
+        ['Toko','Nama','NIK','KK'],
+        (payload.customers || []).map(function(c) {
+          return [
+            c.store || '',
+            c.nama || '',
+            "'" + (c.nik || ''),
+            "'" + (c.kk || '')
+          ];
+        })
+      );
+
+      writeSheet_(
+        ss,
+        'Produk',
+        ['ID','Toko','Nama','Stok','Limit','Periode','Acuan','JikaMelebihi'],
+        (payload.products || []).map(function(p) {
+          return [
+            p.id || '',
+            p.store || '',
+            p.nama || '',
+            Number(p.stok || 0),
+            Number(p.limit || 1),
+            p.period || 'harian',
+            p.basis || 'NIK',
+            p.overAction || 'rollover'
+          ];
+        })
+      );
+
+      writeSheet_(
+        ss,
+        'Antrean_Rollover',
+        ['ID','Tanggal','Toko','Nama','NIK','KK','Produk','Qty','Status'],
+        (payload.rollover || []).map(function(r) {
+          return [
+            r.id || '',
+            r.date || '',
+            r.store || '',
+            r.nama || '',
+            "'" + (r.nik || ''),
+            "'" + (r.kk || ''),
+            r.produk || '',
+            Number(r.qty || 0),
+            r.status || 'Menunggu'
+          ];
+        })
+      );
+
+      if (Array.isArray(payload.users) &amp;&amp; payload.users.length) {
+        writeSheet_(
+          ss,
+          'Users',
+          ['Username','PasswordHash','Toko','Peran'],
+          payload.users.map(function(u) {
+            return [u.username || '', u.password || '', u.store || '', u.role || 'kasir'];
+          })
+        );
+      }
+
+      return ContentService
+        .createTextOutput(JSON.stringify({ status: 'ok', syncedAt: new Date().toISOString() }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+
+    return ContentService
+      .createTextOutput(JSON.stringify({ status: 'error', message: 'Action tidak dikenal' }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function writeSheet_(ss, name, headers, rows) {
+  var sh = ss.getSheetByName(name) || ss.insertSheet(name);
+  sh.clearContents();
+  sh.appendRow(headers);
+  if (rows &amp;&amp; rows.length) {
+    sh.getRange(2, 1, rows.length, headers.length).setValues(rows);
+  }
+  sh.setFrozenRows(1);
+}
+
+function readSheetObjects_(ss, name, keys) {
+  var sh = ss.getSheetByName(name);
+  if (!sh) return [];
+  var lastRow = sh.getLastRow();
+  if (lastRow &lt; 2) return [];
+  var values = sh.getRange(2, 1, lastRow - 1, keys.length).getValues();
+  return values.map(function(row) {
+    var obj = {};
+    for (var i = 0; i &lt; keys.length; i++) {
+      var val = row[i];
+      if (typeof val === 'string' &amp;&amp; val.indexOf("'") === 0) {
+        val = val.substring(1);
+      }
+      obj[keys[i]] = val;
+    }
+    return obj;
+  });
+}
+
+function readAll_(ss) {
+  var transactions = readSheetObjects_(
+    ss, 'Transaksi',
+    ['id','date','time','store','cashier','nama','nik','kk','produk','qty','catatan']
+  ).map(function(t) { t.qty = Number(t.qty || 0); return t; });
+
+  var customers = readSheetObjects_(
+    ss, 'Pelanggan',
+    ['store','nama','nik','kk']
+  );
+
+  var products = readSheetObjects_(
+    ss, 'Produk',
+    ['id','store','nama','stok','limit','period','basis','overAction']
+  ).map(function(p) {
+    p.stok = Number(p.stok || 0);
+    p.limit = Number(p.limit || 1);
+    p.period = p.period || 'harian';
+    p.basis = p.basis || 'NIK';
+    p.overAction = p.overAction || 'rollover';
+    return p;
+  });
+
+  var rollover = readSheetObjects_(
+    ss, 'Antrean_Rollover',
+    ['id','date','store','nama','nik','kk','produk','qty','status']
+  ).map(function(r) { r.qty = Number(r.qty || 0); return r; });
+
+  var users = readSheetObjects_(
+    ss, 'Users',
+    ['username','password','store','role']
+  );
+
+  return {
+    transactions: transactions,
+    customers: customers,
+    products: products,
+    rollover: rollover,
+    users: users
+  };
+}
+</div>
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<script>
+  const STORE_KEY = 'kdmp_multi_toko_v1';
+
+  // Default seed data (credentials NOT shown on login page)
+  function defaultState() {
+    return {
+      sheetUrl: '',
+      users: [
+        { username: 'superadmin', password: hashSimple('admin123'), store: 'PUSAT', role: 'superadmin' },
+        { username: 'toko1', password: hashSimple('toko123'), store: 'Toko Karangrejo', role: 'kasir' }
+      ],
+      customers: [],
+      products: [
+        { id: 'p1', store: 'Toko Karangrejo', nama: 'Beras 5kg', stok: 50, limit: 1, period: 'mingguan', basis: 'KK', overAction: 'rollover' },
+        { id: 'p2', store: 'Toko Karangrejo', nama: 'Minyak Goreng 1L', stok: 40, limit: 2, period: 'harian', basis: 'NIK', overAction: 'tolak' }
+      ],
+      transactions: [],
+      rollover: []
+    };
+  }
+
+  function hashSimple(str) {
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return (h >>> 0).toString(16);
+  }
+
+  let state = loadState();
+  let currentUser = null;
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORE_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch (e) {}
+    return defaultState();
+  }
+  function saveState() {
+    localStorage.setItem(STORE_KEY, JSON.stringify(state));
+  }
+
+  function todayStr() {
+    const d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+  }
+  function timeStr() {
+    const d = new Date();
+    return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0') + ':' + String(d.getSeconds()).padStart(2,'0');
+  }
+  function getWeekKey(dateStr) {
+    const parts = dateStr.split('-').map(Number);
+    const d = new Date(parts[0], parts[1] - 1, parts[2]);
+    const day = d.getDay() || 7; // Senin=1 .. Minggu=7
+    d.setDate(d.getDate() - day + 1);
+    return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+  }
+  function periodLabel(period) {
+    return period === 'mingguan' ? 'Per Minggu' : 'Per Hari';
+  }
+  function overActionLabel(action) {
+    return action === 'tolak' ? 'Tolak Transaksi' : 'Antrean Rollover';
+  }
+
+  function showAlert(msg, type='ok') {
+    const el = document.getElementById('globalAlert');
+    el.className = 'alert alert-' + type;
+    el.textContent = msg;
+    el.classList.remove('hidden');
+    setTimeout(() => el.classList.add('hidden'), 4000);
+  }
+
+  // Scope filter: superadmin sees all, kasir sees own store only
+  function inScope(item) {
+    if (!currentUser) return false;
+    return currentUser.role === 'superadmin' || item.store === currentUser.store;
+  }
+
+  // LOGIN
+  document.getElementById('loginForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const u = document.getElementById('loginUser').value.trim();
+    const p = hashSimple(document.getElementById('loginPass').value);
+    const found = state.users.find(x => x.username === u && x.password === p);
+    const err = document.getElementById('loginAlert');
+    if (!found) {
+      err.textContent = 'Username atau password salah.';
+      err.classList.remove('hidden');
+      return;
+    }
+    err.classList.add('hidden');
+    currentUser = found;
+    document.getElementById('loginView').classList.add('hidden');
+    document.getElementById('appView').classList.remove('hidden');
+    document.getElementById('hdrStore').textContent = found.store;
+    const roleEl = document.getElementById('hdrRole');
+    roleEl.textContent = found.role === 'superadmin' ? 'Super Admin' : 'Kasir / Toko';
+    roleEl.className = 'badge ' + (found.role === 'superadmin' ? 'badge-super' : 'badge-kasir');
+
+    const isSuper = found.role === 'superadmin';
+    document.getElementById('tabBtnUsers').classList.toggle('hidden', !isSuper);
+    document.getElementById('tabBtnSheet').classList.toggle('hidden', !isSuper);
+    document.getElementById('sheetUrl').value = state.sheetUrl || '';
+
+    switchTab('dashboard');
+    renderAll();
+    if (state.sheetUrl) { pullFromSheet(); }
+  });
+
+  function logout() {
+    currentUser = null;
+    document.getElementById('loginForm').reset();
+    document.getElementById('appView').classList.add('hidden');
+    document.getElementById('loginView').classList.remove('hidden');
+  }
+
+  function switchTab(name) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.remove('hidden');
+    const btn = document.querySelector(`.tab-btn[data-tab="${name}"]`);
+    if (btn) btn.classList.add('active');
+    renderAll();
+  }
+
+  function renderAll() {
+    if (!currentUser) return;
+    renderDashboard();
+    renderProdOptions();
+    renderRollover();
+    renderCustomers();
+    renderProducts();
+    renderLaporan();
+    if (currentUser.role === 'superadmin') renderUsers();
+  }
+
+  function renderDashboard() {
+    const t = todayStr();
+    const trx = state.transactions.filter(inScope);
+    const todayTrx = trx.filter(x => x.date === t);
+    document.getElementById('stTrxToday').textContent = todayTrx.length;
+    document.getElementById('stRollover').textContent = state.rollover.filter(x => inScope(x) && x.status === 'Menunggu').length;
+    document.getElementById('stPelanggan').textContent = state.customers.filter(inScope).length;
+    document.getElementById('stProduk').textContent = state.products.filter(inScope).length;
+
+    const tb = document.getElementById('dashRecentBody');
+    tb.innerHTML = trx.slice(-10).reverse().map(x => `
+      <tr>
+        <td>${x.date} ${x.time}</td>
+        <td>${esc(x.store)}</td>
+        <td>${esc(x.nama)}</td>
+        <td>${esc(x.nik)} / ${esc(x.kk)}</td>
+        <td>${esc(x.produk)}</td>
+        <td>${x.qty}</td>
+        <td>${esc(x.catatan || '-')}</td>
+      </tr>
+    `).join('') || '<tr><td colspan="7" class="muted">Belum ada transaksi.</td></tr>';
+  }
+
+  function renderProdOptions() {
+    const sel = document.getElementById('trxProduk');
+    const prods = state.products.filter(inScope);
+    sel.innerHTML = prods.map(p => `<option value="${p.id}">${esc(p.nama)} (Stok: ${p.stok} | Maks: ${p.limit} ${periodLabel(p.period)} / ${p.basis})</option>`).join('')
+      || '<option value="">-- Belum ada produk --</option>';
+    updatePolicyHint();
+  }
+  document.getElementById('trxProduk').addEventListener('change', updatePolicyHint);
+  function updatePolicyHint() {
+    const id = document.getElementById('trxProduk').value;
+    const p = state.products.find(x => x.id === id);
+    document.getElementById('trxPolicyHint').textContent = p ? `Batas: ${p.limit} pcs per ${p.basis} (${periodLabel(p.period).toLowerCase()}) — jika melebihi: ${overActionLabel(p.overAction).toLowerCase()}.` : '';
+  }
+
+  // Autocomplete Nama Pelanggan
+  const namaInput = document.getElementById('trxNama');
+  const suggBox = document.getElementById('namaSuggestions');
+  namaInput.addEventListener('input', function() {
+    const q = this.value.trim().toLowerCase();
+    if (!q) { suggBox.classList.add('hidden'); return; }
+    const hits = state.customers.filter(c => inScope(c) && c.nama.toLowerCase().includes(q)).slice(0, 6);
+    if (!hits.length) { suggBox.classList.add('hidden'); return; }
+    suggBox.innerHTML = hits.map(c => `<div class="autocomplete-item" data-nik="${c.nik}" data-kk="${c.kk}" data-nama="${esc(c.nama)}"><strong>${esc(c.nama)}</strong> — NIK: ${c.nik} | KK: ${c.kk}</div>`).join('');
+    suggBox.classList.remove('hidden');
+  });
+  suggBox.addEventListener('click', function(e) {
+    const item = e.target.closest('.autocomplete-item');
+    if (!item) return;
+    document.getElementById('trxNama').value = item.dataset.nama;
+    document.getElementById('trxNik').value = item.dataset.nik;
+    document.getElementById('trxKk').value = item.dataset.kk;
+    suggBox.classList.add('hidden');
+  });
+
+  // Submit Transaksi with Quota & Rollover
+  document.getElementById('trxForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const nama = document.getElementById('trxNama').value.trim();
+    const nik = document.getElementById('trxNik').value.trim();
+    const kk = document.getElementById('trxKk').value.trim();
+    const prodId = document.getElementById('trxProduk').value;
+    const qty = parseInt(document.getElementById('trxQty').value, 10);
+    const catatan = document.getElementById('trxCatatan').value.trim();
+    const prod = state.products.find(p => p.id === prodId);
+    if (!prod) { showAlert('Pilih produk terlebih dahulu.', 'err'); return; }
+
+    // Upsert customer
+    if (!state.customers.find(c => c.nik === nik && c.store === prod.store)) {
+      state.customers.push({ store: prod.store, nama, nik, kk });
+    }
+
+    const t = todayStr();
+    const isWeekly = (prod.period || 'harian') === 'mingguan';
+    const currentWeek = getWeekKey(t);
+    const usedInPeriod = state.transactions
+      .filter(x => x.store === prod.store && x.produk === prod.nama)
+      .filter(x => isWeekly ? (getWeekKey(x.date) === currentWeek) : (x.date === t))
+      .filter(x => {
+        if (prod.basis === 'NIK') return x.nik === nik;
+        if (prod.basis === 'KK') return x.kk === kk;
+        return x.nik === nik && x.kk === kk;
+      })
+      .reduce((s, x) => s + x.qty, 0);
+
+    const remainingQuota = Math.max(0, prod.limit - usedInPeriod);
+    const approveQty = Math.min(qty, remainingQuota);
+    const excessQty = qty - approveQty;
+
+    if (excessQty > 0 && (prod.overAction || 'rollover') === 'tolak') {
+      showAlert(`Transaksi ditolak! Pembelian melebihi batas ${prod.limit} pcs ${periodLabel(prod.period).toLowerCase()} per ${prod.basis}. Sisa kuota pelanggan: ${remainingQuota} pcs.`, 'err');
+      return;
+    }
+
+    if (approveQty > 0) {
+      if (prod.stok < approveQty) {
+        showAlert('Stok tidak mencukupi!', 'err'); return;
+      }
+      prod.stok -= approveQty;
+      state.transactions.push({
+        id: 't' + Date.now(), date: t, time: timeStr(), store: prod.store,
+        cashier: currentUser.username, nama, nik, kk, produk: prod.nama, qty: approveQty, catatan
+      });
+    }
+
+    if (excessQty > 0) {
+      state.rollover.push({
+        id: 'r' + Date.now(), date: t, store: prod.store, nama, nik, kk, produk: prod.nama, qty: excessQty, status: 'Menunggu'
+      });
+      showAlert(`Melebihi kuota ${periodLabel(prod.period).toLowerCase()}! ${approveQty} dicatat, ${excessQty} masuk Antrean Rollover.`, 'warn');
+    } else {
+      showAlert('Transaksi berhasil disimpan!', 'ok');
+    }
+
+    saveState();
+    this.reset();
+    document.getElementById('trxQty').value = 1;
+    renderAll();
+  });
+
+  function renderRollover() {
+    const tb = document.getElementById('rolloverBody');
+    const list = state.rollover.filter(inScope);
+    tb.innerHTML = list.map(r => `
+      <tr>
+        <td>${r.date}</td><td>${esc(r.store)}</td><td>${esc(r.nama)}</td><td>${esc(r.nik)}</td>
+        <td>${esc(r.produk)}</td><td>${r.qty}</td><td>${r.status}</td>
+        <td>
+          ${r.status === 'Menunggu' ? `<button class="btn-success btn-sm" onclick="confirmRollover('${r.id}')">Konfirmasi</button>` : ''}
+          <button class="btn-danger btn-sm" onclick="delRollover('${r.id}')">Hapus</button>
+        </td>
+      </tr>
+    `).join('') || '<tr><td colspan="8" class="muted">Tidak ada antrean rollover.</td></tr>';
+  }
+  function confirmRollover(id) {
+    const r = state.rollover.find(x => x.id === id);
+    if (!r) return;
+    r.status = 'Selesai';
+    state.transactions.push({
+      id: 't' + Date.now(), date: todayStr(), time: timeStr(), store: r.store,
+      cashier: currentUser.username, nama: r.nama, nik: r.nik, kk: r.kk, produk: r.produk, qty: r.qty, catatan: 'Dari Antrean Rollover'
+    });
+    saveState(); renderAll(); showAlert('Antrean rollover dikonfirmasi ke transaksi hari ini.', 'ok');
+  }
+  function delRollover(id) {
+    state.rollover = state.rollover.filter(x => x.id !== id);
+    saveState(); renderAll();
+  }
+
+  // Customers
+  document.getElementById('custForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const nama = document.getElementById('custNama').value.trim();
+    const nik = document.getElementById('custNik').value.trim();
+    const kk = document.getElementById('custKk').value.trim();
+    const existing = state.customers.find(c => c.nik === nik && c.store === currentUser.store);
+    if (existing) { existing.nama = nama; existing.kk = kk; }
+    else { state.customers.push({ store: currentUser.store, nama, nik, kk }); }
+    saveState(); this.reset(); renderAll(); showAlert('Data pelanggan disimpan.', 'ok');
+  });
+  function renderCustomers() {
+    const tb = document.getElementById('custBody');
+    tb.innerHTML = state.customers.filter(inScope).map((c, i) => `
+      <tr>
+        <td>${esc(c.store)}</td><td>${esc(c.nama)}</td><td>${esc(c.nik)}</td><td>${esc(c.kk)}</td>
+        <td><button class="btn-danger btn-sm" onclick="delCustomer('${c.nik}','${esc(c.store)}')">Hapus</button></td>
+      </tr>
+    `).join('') || '<tr><td colspan="5" class="muted">Belum ada pelanggan.</td></tr>';
+  }
+  function delCustomer(nik, store) {
+    state.customers = state.customers.filter(c => !(c.nik === nik && c.store === store));
+    saveState(); renderAll();
+  }
+
+  // Products
+  document.getElementById('prodForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const editId = document.getElementById('prodEditId').value;
+    const nama = document.getElementById('prodNama').value.trim();
+    const stok = parseInt(document.getElementById('prodStok').value, 10);
+    const limit = parseInt(document.getElementById('prodLimit').value, 10);
+    const period = document.getElementById('prodPeriod').value;
+    const basis = document.getElementById('prodBasis').value;
+    const overAction = document.getElementById('prodOverAction').value;
+
+    if (editId) {
+      const target = state.products.find(p => p.id === editId);
+      if (target) {
+        target.nama = nama;
+        target.stok = stok;
+        target.limit = limit;
+        target.period = period;
+        target.basis = basis;
+        target.overAction = overAction;
+      }
+      cancelEditProduct();
+      showAlert('Produk & batas kuota berhasil diperbarui.', 'ok');
+    } else {
+      const existing = state.products.find(p => p.nama.toLowerCase() === nama.toLowerCase() && p.store === currentUser.store);
+      if (existing) {
+        existing.stok = stok; existing.limit = limit; existing.period = period; existing.basis = basis; existing.overAction = overAction;
+      } else {
+        state.products.push({ id: 'p' + Date.now(), store: currentUser.store, nama, stok, limit, period, basis, overAction });
+      }
+      this.reset();
+      showAlert('Produk & batas kuota disimpan.', 'ok');
+    }
+    saveState();
+    renderAll();
+  });
+  function editProduct(id) {
+    const p = state.products.find(x => x.id === id);
+    if (!p) return;
+    document.getElementById('prodEditId').value = p.id;
+    document.getElementById('prodNama').value = p.nama;
+    document.getElementById('prodStok').value = p.stok;
+    document.getElementById('prodLimit').value = p.limit;
+    document.getElementById('prodPeriod').value = p.period || 'harian';
+    document.getElementById('prodBasis').value = p.basis || 'NIK';
+    document.getElementById('prodOverAction').value = p.overAction || 'rollover';
+    document.getElementById('prodSubmitBtn').textContent = 'Simpan Perubahan';
+    document.getElementById('prodCancelBtn').classList.remove('hidden');
+    document.getElementById('prodNama').focus();
+  }
+  function cancelEditProduct() {
+    document.getElementById('prodEditId').value = '';
+    document.getElementById('prodForm').reset();
+    document.getElementById('prodSubmitBtn').textContent = 'Simpan Produk';
+    document.getElementById('prodCancelBtn').classList.add('hidden');
+  }
+  function renderProducts() {
+    const tb = document.getElementById('prodBody');
+    tb.innerHTML = state.products.filter(inScope).map(p => `
+      <tr>
+        <td>${esc(p.store)}</td><td>${esc(p.nama)}</td><td>${p.stok}</td><td>${p.limit}</td>
+        <td>${periodLabel(p.period)}</td><td>${p.basis}</td><td>${overActionLabel(p.overAction)}</td>
+        <td>
+          <div class="flex" style="gap:4px;">
+            <button class="btn-secondary btn-sm" onclick="editProduct('${p.id}')">Edit</button>
+            <button class="btn-danger btn-sm" onclick="delProduct('${p.id}')">Hapus</button>
+          </div>
+        </td>
+      </tr>
+    `).join('') || '<tr><td colspan="8" class="muted">Belum ada produk.</td></tr>';
+  }
+  function delProduct(id) {
+    if (document.getElementById('prodEditId').value === id) cancelEditProduct();
+    state.products = state.products.filter(p => p.id !== id);
+    saveState(); renderAll();
+  }
+
+  // Laporan
+  function renderLaporan() {
+    const fDate = document.getElementById('repDate').value;
+    let list = state.transactions.filter(inScope);
+    if (fDate) list = list.filter(x => x.date === fDate);
+    const tb = document.getElementById('repBody');
+    tb.innerHTML = list.map(x => `
+      <tr>
+        <td>${x.date}</td><td>${x.time}</td><td>${esc(x.store)}</td><td>${esc(x.cashier)}</td>
+        <td>${esc(x.nama)}</td><td>${esc(x.nik)}</td><td>${esc(x.kk)}</td>
+        <td>${esc(x.produk)}</td><td>${x.qty}</td><td>${esc(x.catatan || '')}</td>
+      </tr>
+    `).join('') || '<tr><td colspan="10" class="muted">Tidak ada data.</td></tr>';
+  }
+  function exportCSV() {
+    const fDate = document.getElementById('repDate').value;
+    let list = state.transactions.filter(inScope);
+    if (fDate) list = list.filter(x => x.date === fDate);
+    const rows = [['Tanggal','Jam','Toko','Kasir','Nama','NIK','No KK','Barang','Qty','Catatan']];
+    list.forEach(x => rows.push([x.date, x.time, x.store, x.cashier, x.nama, "'" + x.nik, "'" + x.kk, x.produk, x.qty, x.catatan || '']));
+    const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'laporan_kuota_' + todayStr() + '.csv';
+    a.click();
+  }
+
+  // Super Admin Users
+  document.getElementById('userForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const u = document.getElementById('uUsername').value.trim();
+    const p = hashSimple(document.getElementById('uPassword').value);
+    const store = document.getElementById('uStore').value.trim();
+    const role = document.getElementById('uRole').value;
+    const existing = state.users.find(x => x.username === u);
+    if (existing) { existing.password = p; existing.store = store; existing.role = role; }
+    else { state.users.push({ username: u, password: p, store, role }); }
+    saveState(); this.reset(); renderUsers(); showAlert('User berhasil disimpan.', 'ok');
+  });
+  function renderUsers() {
+    const tb = document.getElementById('userBody');
+    tb.innerHTML = state.users.map(u => `
+      <tr>
+        <td>${esc(u.username)}</td><td>${esc(u.store)}</td><td>${u.role}</td>
+        <td>${u.username !== 'superadmin' ? `<button class="btn-danger btn-sm" onclick="delUser('${u.username}')">Hapus</button>` : '<span class="muted">Utama</span>'}</td>
+      </tr>
+    `).join('');
+  }
+  function delUser(username) {
+    state.users = state.users.filter(u => u.username !== username);
+    saveState(); renderUsers();
+  }
+
+  // Spreadsheet Sync
+  function saveSheetUrl() {
+    state.sheetUrl = document.getElementById('sheetUrl').value.trim();
+    saveState();
+    showAlert('URL Spreadsheet disimpan.', 'ok');
+  }
+  async function syncNow() {
+    if (!state.sheetUrl) {
+      showAlert('URL Google Apps Script belum diatur oleh Super Admin.', 'warn');
+      return;
+    }
+    const st = document.getElementById('syncStatus');
+    st.textContent = 'Menyinkronkan...';
+    try {
+      const res = await fetch(state.sheetUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'sync', payload: state })
+      });
+      if (res.ok) {
+        st.textContent = 'Tersinkron';
+        showAlert('Data berhasil dikirim ke Google Spreadsheet!', 'ok');
+      } else {
+        throw new Error('HTTP ' + res.status);
+      }
+    } catch (err) {
+      st.textContent = 'Gagal Sync';
+      showAlert('Gagal sinkronisasi ke Spreadsheet: ' + err.message, 'err');
+    }
+  }
+  function testSync() { syncNow(); }
+  async function pullFromSheet() {
+    if (!state.sheetUrl) {
+      showAlert('URL Google Apps Script belum diatur oleh Super Admin.', 'warn');
+      return;
+    }
+    const st = document.getElementById('syncStatus');
+    st.textContent = 'Menarik...';
+    try {
+      const res = await fetch(state.sheetUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'pull' })
+      });
+      const json = await res.json();
+      if (!res.ok || json.status !== 'ok' || !json.payload) {
+        throw new Error(json.message || ('HTTP ' + res.status));
+      }
+      const p = json.payload;
+      if (Array.isArray(p.transactions)) state.transactions = p.transactions;
+      if (Array.isArray(p.customers)) state.customers = p.customers;
+      if (Array.isArray(p.products) && p.products.length) state.products = p.products;
+      if (Array.isArray(p.rollover)) state.rollover = p.rollover;
+      if (Array.isArray(p.users) && p.users.length) state.users = p.users;
+      saveState();
+      renderAll();
+      st.textContent = 'Tersinkron';
+      showAlert('Data terbaru berhasil ditarik dari Google Spreadsheet!', 'ok');
+    } catch (err) {
+      st.textContent = 'Gagal Tarik';
+      showAlert('Gagal menarik data dari Spreadsheet: ' + err.message, 'err');
+    }
+  }
+
+
+  function esc(s) {
+    return String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  }
+</script>
+</body>
+</html>
